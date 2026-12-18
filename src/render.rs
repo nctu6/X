@@ -118,12 +118,12 @@ fn tab_json_bytes(base: &str, view: &TabView) -> Vec<u8> {
 
 fn page_html(config: &Config, view: &TabView) -> String {
     let mut html = String::with_capacity(4096 + view.posts.len() * 480);
-    html.push_str("<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\">");
+    html.push_str("<!DOCTYPE html><html lang=\"zh-Hant\"><head><meta charset=\"utf-8\">");
     html.push_str("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">");
     html.push_str("<meta name=\"color-scheme\" content=\"light dark\">");
-    html.push_str("<meta name=\"description\" content=\"Recent posts from X.\">");
+    html.push_str("<meta name=\"description\" content=\"彙整台灣新聞與 X 公開貼文。分辨發文與本站更新時間，查停班停課請核對各縣市政府公告。\">");
     html.push_str("<link rel=\"icon\" href=\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='2' fill='%23b8421a'/%3E%3Cpath stroke='white' stroke-width='1.6' d='M4.5 4.5l7 7M11.5 4.5l-7 7'/%3E%3C/svg%3E\">");
-    html.push_str("<title>X</title><style>");
+    html.push_str("<title>台灣新聞與停班停課查詢｜X 動態新聞</title><style>");
     html.push_str(CSS);
     html.push_str("</style></head><body data-base=\"");
     push_esc(&mut html, &config.base_path);
@@ -131,15 +131,7 @@ fn page_html(config: &Config, view: &TabView) -> String {
     push_esc(&mut html, &view.id);
     html.push_str("\"><header><a class=\"brand\" href=\"#");
     html.push_str(&view.id);
-    html.push_str("\">X</a><p class=\"status\">");
-    match view.updated_at {
-        Some(stamp) => {
-            html.push_str("Updated ");
-            push_time(&mut html, stamp, config.display_zone());
-        }
-        None => html.push_str("Not updated yet"),
-    }
-    html.push_str("</p></header><nav aria-label=\"Tabs\">");
+    html.push_str("\">X 動態新聞</a></header><nav aria-label=\"主題\">");
     for tab in &config.tabs {
         html.push_str("<a href=\"#");
         html.push_str(&tab.id);
@@ -247,15 +239,25 @@ fn push_time(html: &mut String, secs: i64, zone: DisplayZone<'_>) {
 
 fn fragment_html(base: &str, zone: DisplayZone<'_>, view: &TabView) -> String {
     let mut html = String::with_capacity(256 + view.posts.len() * 480);
+    if view.id == "news" {
+        html.push_str(concat!(
+            "<aside class=\"notice\"><strong>台灣停班停課</strong>　",
+            "<a href=\"https://www.dgpa.gov.tw/typh/daily/nds.html\" target=\"_blank\" rel=\"noopener noreferrer\">查人事行政總處公告 ↗</a>",
+            "<p>先選對日期，再看縣市政府公布的鄉鎮、時段與適用對象。上班和上課可能有不同安排。天氣提醒不能當作停班停課公告。</p>",
+            "<p>下方時間分別是本站更新這個分頁、作者在 X 發布貼文的時間。點發布時間可看原帖。</p></aside>"
+        ));
+    }
     if let Some(message) = &view.message {
         html.push_str("<p class=\"banner\" role=\"status\">");
         push_esc(&mut html, message);
         html.push_str("</p>");
     }
     if let Some(stamp) = view.updated_at {
-        html.push_str("<p class=\"meta\">Updated ");
+        html.push_str("<p class=\"meta\">本站更新 ");
         push_time(&mut html, stamp, zone);
         html.push_str("</p>");
+    } else {
+        html.push_str("<p class=\"meta\">本站尚未更新這個分頁</p>");
     }
     if view.posts.is_empty() {
         html.push_str("<p class=\"empty\">No recent posts.</p>");
@@ -292,6 +294,7 @@ fn push_post(html: &mut String, post: &Post, base: &str, zone: DisplayZone<'_>) 
     html.push_str("<a class=\"when\" href=\"");
     push_esc(html, &permalink);
     html.push_str("\" target=\"_blank\" rel=\"noopener noreferrer\">");
+    html.push_str("貼文發布 ");
     push_time(html, post.created_at, zone);
     html.push_str("</a></div>");
     if !post.text.is_empty() {
@@ -466,7 +469,9 @@ const CSS: &str = "\
 font:15px/1.45 ui-sans-serif,system-ui,-apple-system,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif}\
 a{color:inherit}header{display:flex;align-items:baseline;justify-content:space-between;gap:1rem;margin-bottom:.8rem}\
 .brand{font-weight:720;letter-spacing:.04em;text-decoration:none;font-size:1.15rem}\
-.status,.meta{margin:0;color:var(--muted);font-variant-numeric:tabular-nums;font-size:.85rem}\
+.notice{padding:.85rem 1rem;margin:.8rem 0;background:var(--banner);border-radius:8px;line-height:1.65}\
+.notice p{margin:.4rem 0 0;font-size:.9rem}.notice a{text-underline-offset:.2em}.notice p:last-child{color:var(--muted);font-size:.85rem}\
+.meta{margin:0;color:var(--muted);font-variant-numeric:tabular-nums;font-size:.85rem}\
 .meta{margin:.2rem 0 .4rem}\
 .banner{margin:0 0 .9rem;padding:.55rem .7rem;background:var(--banner);border-radius:6px}\
 nav{display:flex;gap:.15rem;position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);margin:0 -1rem .4rem;padding:0 1rem}\
@@ -493,7 +498,7 @@ const SCRIPT: &str = r##"(function(){
 var root=document.body.getAttribute("data-base")||"";
 var first=document.body.getAttribute("data-first");
 var links=document.querySelectorAll("nav a");
-function mark(id){var i,a;for(i=0;i<links.length;i++){a=links[i];if(a.getAttribute("href")==="#"+id){a.setAttribute("aria-current","page");document.title=a.textContent+" · X";}else a.removeAttribute("aria-current");}}
+function mark(id){var i,a;for(i=0;i<links.length;i++){a=links[i];if(a.getAttribute("href")==="#"+id){a.setAttribute("aria-current","page");document.title=id==="news"?"台灣新聞與停班停課查詢｜X 動態新聞":a.textContent+"｜X 動態新聞";}else a.removeAttribute("aria-current");}}
 function show(id){var nodes=document.querySelectorAll("main .panel"),i;for(i=0;i<nodes.length;i++)nodes[i].hidden=nodes[i].id!==id;mark(id);}
 function load(id){show(id);var el=document.getElementById(id);if(!el)return;history.replaceState(null,"",location.pathname+location.search+"#"+id);fetch(root+"/tab/"+encodeURIComponent(id),{cache:"no-store",headers:{accept:"text/html"}}).then(function(r){if(!r.ok)throw new Error("bad");return r.text();}).then(function(html){el.innerHTML=html;}).catch(function(){el.innerHTML="<p class=\"empty\">Could not load this tab.</p>";});}
 document.querySelector("nav").addEventListener("click",function(ev){var t=ev.target,a=t.closest?t.closest("a"):null;if(!a)return;ev.preventDefault();load(a.getAttribute("href").slice(1));});
@@ -584,6 +589,10 @@ mod tests {
         };
         let page = render_page(&config, &view);
         let html = String::from_utf8(page.raw.to_vec()).unwrap();
+        assert!(html.contains("<title>台灣新聞與停班停課查詢｜X 動態新聞</title>"));
+        assert!(html.contains("https://www.dgpa.gov.tw/typh/daily/nds.html"));
+        assert!(html.contains("貼文發布 <time"));
+        assert_eq!(html.matches("本站更新 <time").count(), 1);
         assert!(html.contains("example.com/story"));
         assert!(html.contains("https://example.com/story?a=1&amp;b=2"));
         assert!(html.contains("https://x.com/alice"));
@@ -592,7 +601,7 @@ mod tests {
         assert!(html
             .contains("<time datetime=\"2024-05-01T12:34:56Z\">2024-05-01 20:34 UTC+08:00</time>"));
         assert!(html.contains(
-            "Updated <time datetime=\"2023-11-14T22:13:20Z\">2023-11-15 06:13 UTC+08:00</time>"
+            "本站更新 <time datetime=\"2023-11-14T22:13:20Z\">2023-11-15 06:13 UTC+08:00</time>"
         ));
         assert!(!html.contains("12:34 UTC"));
         assert!(html.contains("/x/media/example/3_1.jpg"));
@@ -632,7 +641,7 @@ mod tests {
         assert!(labeled_html
             .contains("<time datetime=\"2024-05-01T12:34:56Z\">2024-05-01 20:34 Taiwan</time>"));
         assert!(labeled_html.contains(
-            "Updated <time datetime=\"2023-11-14T22:13:20Z\">2023-11-15 06:13 Taiwan</time>"
+            "本站更新 <time datetime=\"2023-11-14T22:13:20Z\">2023-11-15 06:13 Taiwan</time>"
         ));
         assert!(!labeled_html.contains("UTC+08:00"));
         assert!(fragment_html.contains("Showing saved posts."));
