@@ -123,15 +123,16 @@ fn page_html(config: &Config, view: &TabView) -> String {
     html.push_str("<meta name=\"color-scheme\" content=\"light dark\">");
     html.push_str("<meta name=\"description\" content=\"彙整台灣新聞與 X 公開貼文。分辨發文與本站更新時間，查停班停課請核對各縣市政府公告。\">");
     html.push_str("<link rel=\"icon\" href=\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='2' fill='%23b8421a'/%3E%3Cpath stroke='white' stroke-width='1.6' d='M4.5 4.5l7 7M11.5 4.5l-7 7'/%3E%3C/svg%3E\">");
+    html.push_str("<link rel=\"canonical\" href=\"https://x.0x6.ai/\">");
     html.push_str("<title>台灣新聞與停班停課查詢｜X 動態新聞</title><style>");
     html.push_str(CSS);
     html.push_str("</style></head><body data-base=\"");
     push_esc(&mut html, &config.base_path);
     html.push_str("\" data-first=\"");
     push_esc(&mut html, &view.id);
-    html.push_str("\"><header><a class=\"brand\" href=\"#");
+    html.push_str("\"><header><h1><a class=\"brand\" href=\"#");
     html.push_str(&view.id);
-    html.push_str("\">X 動態新聞</a></header><nav aria-label=\"主題\">");
+    html.push_str("\">X 動態新聞</a></h1></header><nav aria-label=\"主題\">");
     for tab in &config.tabs {
         html.push_str("<a href=\"#");
         html.push_str(&tab.id);
@@ -144,6 +145,15 @@ fn page_html(config: &Config, view: &TabView) -> String {
         html.push_str("</a>");
     }
     html.push_str("</nav><main>");
+    html.push_str(concat!(
+        "<details class=\"guide\"><summary>貼文怎麼選？如何查證新聞？</summary>",
+        "<p>每個主題各有一份 X 公開帳號清單。本站合併這些帳號的貼文，同一則只列一次，按發文時間由新到舊排列。排在前面只表示發得較晚。</p>",
+        "<h2>看到轉傳的消息，先核對三件事</h2>",
+        "<ol><li>看作者。點帳號確認發文者，再點「貼文發布」的時間，查看原文和後續更正。</li>",
+        "<li>看日期。「本站更新」是這個分頁更新的時間。遇到舊聞重傳，請回到原文找事件發生的日期。</li>",
+        "<li>看範圍。例如新北某條路施工，先核對路名、路段和時段，再到<a href=\"https://atc.0x6.ai/\" target=\"_blank\" rel=\"noopener noreferrer\">巷口有動靜</a>對照核准施工資料。</li></ol>",
+        "<p>想找藝人或女團的 X 官方帳號，可以查<a href=\"https://galaxy.0x6.ai/\" target=\"_blank\" rel=\"noopener noreferrer\">白月光的藝人名錄</a>。想跟著步驟試跑模型，請看<a href=\"https://blog.0x6.ai/\" target=\"_blank\" rel=\"noopener noreferrer\">AI 實作筆記</a>。</p></details>"
+    ));
     for tab in &config.tabs {
         html.push_str("<section class=\"panel\" id=\"");
         html.push_str(&tab.id);
@@ -468,6 +478,10 @@ const CSS: &str = "\
 *{box-sizing:border-box}body{margin:0 auto;max-width:38rem;padding:1.1rem 1rem 2.5rem;background:var(--bg);color:var(--ink);\
 font:15px/1.45 ui-sans-serif,system-ui,-apple-system,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif}\
 a{color:inherit}header{display:flex;align-items:baseline;justify-content:space-between;gap:1rem;margin-bottom:.8rem}\
+h1{margin:0;font:inherit}.guide{font-size:.9rem;line-height:1.7;margin:.8rem 0;color:var(--ink)}\
+.guide summary{font-weight:650;cursor:pointer}.guide h2{font-size:.95rem;margin:1rem 0 .3rem}\
+.guide p,.guide ol{margin:.5rem 0}.guide ol{padding-left:1.5em}.guide li+li{margin-top:.4em}\
+.guide a{color:var(--accent);text-underline-offset:.18em}\
 .brand{font-weight:720;letter-spacing:.04em;text-decoration:none;font-size:1.15rem}\
 .notice{padding:.85rem 1rem;margin:.8rem 0;background:var(--banner);border-radius:8px;line-height:1.65}\
 .notice p{margin:.4rem 0 0;font-size:.9rem}.notice a{text-underline-offset:.2em}.notice p:last-child{color:var(--muted);font-size:.85rem}\
@@ -590,6 +604,14 @@ mod tests {
         let page = render_page(&config, &view);
         let html = String::from_utf8(page.raw.to_vec()).unwrap();
         assert!(html.contains("<title>台灣新聞與停班停課查詢｜X 動態新聞</title>"));
+        assert_eq!(html.matches("<h1>").count(), 1);
+        assert!(html.contains("X 動態新聞</a></h1>"));
+        assert_eq!(html.matches("rel=\"canonical\"").count(), 1);
+        assert!(html.contains("rel=\"canonical\" href=\"https://x.0x6.ai/\""));
+        assert_eq!(html.matches("如何查證新聞").count(), 1);
+        for host in ["atc", "galaxy", "blog"] {
+            assert!(html.contains(&format!("href=\"https://{host}.0x6.ai/\"")));
+        }
         assert!(html.contains("https://www.dgpa.gov.tw/typh/daily/nds.html"));
         assert!(html.contains("貼文發布 <time"));
         assert_eq!(html.matches("本站更新 <time").count(), 1);
