@@ -2,7 +2,7 @@
 
 A small Rust service that shows recent posts from X, one tab per group of accounts. Posts are stored as JSONL and served from memory. The X API is called only when someone opens a tab, and at most once per account each local day.
 
-The public site runs at the domain root, `https://x.0x6.ai/`.
+The public site, [X 動態新聞](https://x.0x6.ai/), runs at the domain root.
 
 ## Run
 
