@@ -1,0 +1,46 @@
+# Production Worker for https://x.0x6.ai/
+# Replace D1 database_id after `wrangler d1 create xfeed`.
+# Secrets: `wrangler secret put X_BEARER_TOKEN`
+
+name = "xfeed"
+main = "src/index.ts"
+compatibility_date = "2026-12-25"
+workers_dev = true
+
+[observability]
+enabled = true
+
+[observability.logs]
+enabled = true
+head_sampling_rate = 1
+
+[observability.traces]
+enabled = true
+head_sampling_rate = 0.01
+
+[secrets]
+required = ["X_BEARER_TOKEN"]
+
+[vars]
+API_BASE = "https://api.x.com"
+
+[[routes]]
+pattern = "x.0x6.ai"
+custom_domain = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "xfeed"
+database_id = "00000000-0000-0000-0000-000000000001"
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "xfeed-media"
+
+[durable_objects]
+bindings = [{ name = "ACCOUNT_LOCK", class_name = "AccountLock" }]
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["AccountLock"]
