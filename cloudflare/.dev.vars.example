@@ -1,0 +1,2 @@
+# Copy to .dev.vars for local wrangler dev. Never commit the real token.
+X_BEARER_TOKEN=your-bearer-token-here
